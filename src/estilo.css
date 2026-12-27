@@ -168,3 +168,5 @@ h1 { font-size: clamp(1.7rem, 4vw, 2.55rem); font-weight: 780; letter-spacing: -
 @media (min-width: 1150px) {
   .admin-paineis { grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr); }
 }
+
+.auditoria-registro { min-width: 0; overflow-wrap: anywhere; }

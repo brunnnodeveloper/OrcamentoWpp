@@ -1,3 +1,4 @@
+import { AuditoriaCompradores } from './auditoria-compradores'
 import { Marca, CreditoMarca } from './marca'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { createClient, type Session } from '@supabase/supabase-js'
@@ -154,6 +155,33 @@ function PainelAdministrativo({ sair }: { sair: () => void }) {
     }
   }
 
+  async function excluir(registro: Comprador) {
+    if (!supabase || ocupado) return
+    if (!window.confirm('Excluir definitivamente a conta de ' + registro.email
+      + '? O comprador precisará de uma nova referência para se cadastrar novamente.')) return
+
+    setOcupado(true)
+    setErro('')
+    setAviso('')
+    try {
+      const { data, error } = await supabase.rpc('excluir_comprador', {
+        alvo: registro.id, email_confirmacao: registro.email,
+      })
+      if (error || data !== true) {
+        setErro('Não foi possível confirmar a exclusão. Atualize a lista antes de tentar novamente.')
+        return
+      }
+      setDados(lista => lista.filter(item => item.id !== registro.id))
+      if (dados.length === 1) setPagina(valor => Math.max(0, valor - 1))
+      setAviso('Conta excluída. O e-mail está liberado para um novo cadastro com outra referência.')
+    } catch {
+      setErro('A conexão foi interrompida. Atualize a lista para verificar se a exclusão foi concluída.')
+    } finally {
+      setOcupado(false)
+      setAtualizacao(valor => valor + 1)
+    }
+  }
+
   return <main className="admin-tela">
     <div className="admin-topo"><div className="admin-largura"><Marca contexto="Administração" /><button className="botao" onClick={sair}>Sair</button></div></div>
     <div className="conteudo">
@@ -177,11 +205,13 @@ function PainelAdministrativo({ sair }: { sair: () => void }) {
         {!carregando && dados.map(registro => <article key={registro.id}>
           <div><b>{registro.nome || registro.email}</b><p>{registro.email} · {statusTexto[registro.status]}</p>
             <p>{registro.referencia_compra || 'Sem referência'} · {registro.email_confirmado ? 'E-mail confirmado' : 'E-mail não confirmado'}</p>
-            {registro.status === 'aprovado' && <p>{registro.aviso_enviado_em ? 'Aviso enviado' : 'Aviso pendente'}</p>}</div>
+            {registro.status === 'aprovado' && <p>{registro.aviso_enviado_em ? 'Aviso enviado' : 'Aviso pendente'}</p>}
+            <details className="muted auditoria-registro"><summary>ID da conta</summary><code>{registro.id}</code></details></div>
           <div className="acoes">
             {registro.status !== 'aprovado' && <button className="botao primario" disabled={ocupado || !registro.email_confirmado} onClick={() => void agir(registro, 'aprovado')}>Aprovar acesso</button>}
             {registro.status === 'aprovado' && <><button className="botao perigo" disabled={ocupado} onClick={() => void agir(registro, 'revogado')}>Revogar acesso</button>
               {!registro.aviso_enviado_em && <button className="botao" disabled={ocupado} onClick={() => void agir(registro, 'email')}>Enviar aviso</button>}</>}
+            <button className="botao perigo" disabled={ocupado} onClick={() => void excluir(registro)}>Excluir comprador</button>
           </div></article>)}
       </div>
       <div className="acoes mt-4">
@@ -191,6 +221,7 @@ function PainelAdministrativo({ sair }: { sair: () => void }) {
       </div>
     </section>
     </div>
+    {supabase && <AuditoriaCompradores key={atualizacao} api={supabase} />}
     <footer className="rodape"><CreditoMarca /></footer>
     </div>
   </main>

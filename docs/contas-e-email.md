@@ -12,6 +12,14 @@ A busca no painel localiza as referências emitidas por nome ou e-mail. Se o e-m
 
 O cadastro não processa pagamentos. Confirme o pagamento no canal de venda antes de emitir a referência. Os documentos ficam no navegador, separados por conta. Os dados da versão anterior ainda ficam no armazenamento antigo deste navegador e não são copiados automaticamente para nenhuma conta.
 
+## Revogação, exclusão e auditoria
+
+- **Revogar acesso** mantém a conta no Supabase e bloqueia a entrada no editor quando o app consulta a autorização. O administrador pode aprová-la novamente.
+- **Excluir comprador** remove a conta do Supabase Auth, o perfil no painel e as referências da compra vinculadas. A exclusão libera o e-mail para outro cadastro com uma nova referência e uma nova aprovação.
+- **Auditoria de compradores** registra criação, revogação e exclusão com IDs e data, sem guardar o nome ou o e-mail do comprador. Compradores só veem o próprio cadastro. O histórico administrativo é exclusivo de administradores.
+
+A exclusão não apaga documentos gravados no navegador do comprador. Um novo cadastro recebe outro ID e inicia com uma área de trabalho vazia.
+
 ## Configuração do Supabase Auth
 
 Em **Authentication → URL Configuration**, configure **Site URL** e adicione a mesma URL à lista de redirecionamentos.
