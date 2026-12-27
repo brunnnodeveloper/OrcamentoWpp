@@ -1,0 +1,61 @@
+# Acesso e e-mail do OrcamentoWpp
+
+## Fluxo de compra
+
+1. O comprador cria a conta com nome, e-mail, senha e referência da compra.
+2. O Supabase envia a confirmação do e-mail.
+3. O administrador confere a compra no painel e aprova o acesso.
+4. O painel solicita o envio do aviso de aprovação. Se o SMTP falhar, a aprovação permanece registrada e o painel oferece **Enviar aviso**.
+5. O comprador entra no aplicativo. Para abrir uma nova sessão, é necessária conexão. Se a conexão cair durante o uso, o editor já aberto continua disponível e a autorização é consultada quando a rede volta.
+
+O cadastro não processa pagamentos. Use a referência para conferir a compra no canal de venda. Os documentos ficam no navegador, separados por conta. Os dados da versão anterior ainda ficam no armazenamento antigo deste navegador e não são copiados automaticamente para nenhuma conta.
+
+## Configuração do Supabase Auth
+
+Em **Authentication → URL Configuration**, configure **Site URL** e adicione a mesma URL à lista de redirecionamentos.
+
+https://brunnnodeveloper.github.io/OrcamentoWpp/
+
+Em **Authentication → Sign In / Providers → Email**, mantenha o cadastro habilitado e exija confirmação do e-mail. Configure o mínimo de senha em 12 caracteres.
+
+Em **Authentication → Emails → SMTP Settings**, use as configurações do Hostinger Email.
+
+| Campo | Valor |
+| --- | --- |
+| Sender email address | engineer@brunnodev.store |
+| Sender name | OrcamentoWpp |
+| Host | smtp.hostinger.com |
+| Port | 465 |
+| Username | engineer@brunnodev.store |
+| Password | Senha SMTP da caixa, inserida diretamente no painel |
+
+Em **Emails**, configure os modelos com os arquivos [Confirmação de cadastro](../supabase/templates/confirmacao.html) e [Recuperação de senha](../supabase/templates/recuperacao.html). Use os assuntos “Confirme seu e-mail no OrcamentoWpp” e “Redefina sua senha no OrcamentoWpp”.
+
+## Aviso de aprovação sem resposta
+
+Crie um alias de envio autorizado ou uma caixa dedicada para noreply@brunnodev.store no Hostinger. Se for uma caixa separada, use o usuário e a senha dessa caixa. Se for um alias, confirme que o provedor permite que a conta autenticada use o alias como remetente.
+
+Em **Edge Functions → Secrets**, adicione os seguintes valores diretamente no Supabase.
+
+| Segredo | Valor |
+| --- | --- |
+| SMTP_USERNAME | Conta Hostinger autorizada a enviar como noreply@brunnodev.store |
+| SMTP_PASSWORD | Senha SMTP dessa conta |
+| SMTP_APPROVAL_FROM | noreply@brunnodev.store |
+
+A função consulta o usuário autenticado e sua permissão no banco antes de enviar. O SMTP usa TLS na porta 465. As respostas ao aviso são encaminhadas para engineer@brunnodev.store.
+
+## Primeiro administrador
+
+Use engineer@brunnodev.store e uma senha nova. Para uma conta já cadastrada, confirme a caixa de e-mail e escolha **Esqueci minha senha** para definir a senha sem compartilhá-la. Se precisar criar pelo painel, use **Authentication → Users → Add user** e confirme a identidade do titular antes de conceder o papel.
+
+O administrador é concedido no banco, por um operador do projeto. Após confirmar a identidade, promova o UUID correto da conta e confira a linha retornada:
+
+    update public.compradores
+    set papel = 'administrador', status = 'aprovado'
+    where id = '<UUID verificado em Authentication → Users>'
+      and email = 'engineer@brunnodev.store'
+      and email_confirmado
+    returning id, email, papel, status;
+
+A URL do projeto e a chave publishable podem ficar no aplicativo. A senha do banco, a senha SMTP e a chave service_role ficam fora do Git e do frontend.

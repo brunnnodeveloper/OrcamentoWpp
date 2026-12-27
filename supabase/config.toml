@@ -1,0 +1,13 @@
+project_id = "OrcamentoWpp"
+
+[auth]
+site_url = "https://brunnnodeveloper.github.io/OrcamentoWpp/"
+additional_redirect_urls = ["https://brunnnodeveloper.github.io/OrcamentoWpp/"]
+minimum_password_length = 12
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+
+[functions.enviar-aprovacao]
+verify_jwt = false

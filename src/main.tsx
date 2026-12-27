@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, Building2, Check, ChevronRight, CircleHelp, ClipboardCopy, Download, FileText, History, Moon, Plus, QrCode, ReceiptText, ShieldCheck, Sun, Trash2 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { ascii, gerarPix, normalizarChave, tiposChave, validarPix } from './pix'
-import { codigo, dataBr, decimal, exemplo, gravarArquivo, hoje, lerArquivo, novoDocumento, novoItem, reais, telefoneWhatsApp, totais, type Arquivo, type Documento, type Empresa, type Registro } from './dados'
+import { codigo, dataBr, decimal, gravarArquivo, hoje, lerArquivo, novoDocumento, novoItem, reais, telefoneWhatsApp, totais, type Arquivo, type Documento, type Empresa, type Registro } from './dados'
+import { Acesso } from './acesso'
 import './estilo.css'
 
 const abas = [
@@ -37,10 +38,10 @@ function pixDo(d: Documento, empresa: Empresa) {
   })
 }
 
-function App({ inicial }: { inicial: Arquivo }) {
+function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: () => void }) {
   const [arquivo, setArquivo] = useState(inicial)
   const [aba, setAba] = useState<Aba>('Editor')
-  const [d, setD] = useState<Documento>(() => inicial.rascunho ?? novoDocumento(inicial.empresa.demonstracao))
+  const [d, setD] = useState<Documento>(() => inicial.rascunho ?? novoDocumento())
   const [empresa, setEmpresa] = useState(inicial.empresa)
   const [busca, setBusca] = useState('')
   const [aviso, setAviso] = useState('')
@@ -70,11 +71,11 @@ function App({ inicial }: { inicial: Arquivo }) {
   useEffect(() => {
     document.documentElement.dataset.tema = arquivo.tema ?? 'claro'
     try {
-      gravarArquivo({ ...arquivo, rascunho: d })
+      gravarArquivo(conta, { ...arquivo, rascunho: d })
     } catch {
       setFalha('O armazenamento local está indisponível ou cheio. Exporte os documentos que deseja preservar.')
     }
-  }, [arquivo, d])
+  }, [arquivo, d, conta])
 
   useEffect(() => {
     let atual = true
@@ -100,12 +101,13 @@ function App({ inicial }: { inicial: Arquivo }) {
 
   function persistir(proximo: Arquivo, rascunho = d) {
     const completo = { ...proximo, rascunho }
-    gravarArquivo(completo)
+    gravarArquivo(conta, completo)
     setArquivo(completo)
   }
 
   function guardar(): Registro {
     const calculo = totais(d)
+    if (!titular.nome.trim()) throw new Error('Cadastre os dados em Minha Empresa antes de emitir documentos.')
     if (!d.cliente.trim()) throw new Error('Informe o nome do cliente.')
     if (!d.emissao || !d.prazo || (d.tipo === 'Orçamento' && d.prazo < d.emissao)) {
       throw new Error('Revise as datas de emissão e validade ou quitação.')
@@ -175,7 +177,7 @@ function App({ inicial }: { inicial: Arquivo }) {
       const cidade = ascii(empresa.cidade, 15)
       const chave = empresa.chave.trim() ? normalizarChave(empresa.tipoChave, empresa.chave) : ''
       if (chave && (!recebedor || !cidade)) throw new Error('Informe o nome e a cidade do recebedor Pix.')
-      const perfil = { ...empresa, recebedor, cidade, chave, demonstracao: Boolean(chave && chave === exemplo.chave) }
+      const perfil = { ...empresa, recebedor, cidade, chave, demonstracao: false }
       persistir({ ...arquivo, empresa: perfil })
       setEmpresa(perfil)
       setAviso('Perfil da empresa salvo neste dispositivo.')
@@ -253,11 +255,11 @@ function App({ inicial }: { inicial: Arquivo }) {
     </aside>
 
     <main>
-      <div className="topo"><span>Documentos <ChevronRight size={14} /> <b>{aba}</b></span>
+      <div className="topo"><span>Documentos <ChevronRight size={14} /> <b>{aba}</b></span><div className="acoes"><button className="botao" onClick={sair}>Sair</button>
         <button className="botao icone" aria-label={arquivo.tema === 'escuro' ? 'Ativar tema claro' : 'Ativar tema escuro'}
           onClick={() => setArquivo({ ...arquivo, tema: arquivo.tema === 'escuro' ? 'claro' : 'escuro' })}>
           {arquivo.tema === 'escuro' ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
+        </button></div>
       </div>
       <div className="conteudo">
         <header className="cabecalho">
@@ -273,8 +275,8 @@ function App({ inicial }: { inicial: Arquivo }) {
         </header>
 
         {aba === 'Editor' && <>
-          {titular.demonstracao && <div className="faixa"><CircleHelp size={18} /><span><b>Perfil de demonstração</b> · Use os dados de exemplo para testar. A chave Pix é fictícia.</span>
-            <button onClick={() => navegar('Minha Empresa')}>Editar perfil <ArrowUpRight size={14} /></button></div>}
+          {!titular.nome && <div className="faixa"><CircleHelp size={18} /><span>Cadastre sua empresa para emitir documentos e configurar sua chave Pix.</span>
+            <button onClick={() => navegar('Minha Empresa')}>Cadastrar empresa <ArrowUpRight size={14} /></button></div>}
           <div className="editor">
             <div className="pilha">
               <Painel icone={<FileText />} titulo="Dados do documento">
@@ -406,9 +408,14 @@ function App({ inicial }: { inicial: Arquivo }) {
   </div>
 }
 
-const raiz = createRoot(document.getElementById('root')!)
-try {
-  raiz.render(<App inicial={lerArquivo()} />)
-} catch {
-  raiz.render(<main className="conteudo"><h1>Armazenamento indisponível</h1><p>O navegador não conseguiu carregar os dados locais do OrcamentoWpp.</p></main>)
+function EditorDaConta({ conta, sair }: { conta: string; sair: () => void }) {
+  try {
+    return <App inicial={lerArquivo(conta)} conta={conta} sair={sair} />
+  } catch {
+    return <main className="conteudo"><h1>Armazenamento indisponível</h1><p>Não foi possível carregar os dados locais desta conta.</p><button className="botao" onClick={sair}>Sair</button></main>
+  }
 }
+
+createRoot(document.getElementById('root')!).render(
+  <Acesso editor={(conta, sair) => <EditorDaConta key={conta} conta={conta} sair={sair} />} />,
+)

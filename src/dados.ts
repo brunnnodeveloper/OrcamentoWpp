@@ -42,11 +42,9 @@ export interface Registro extends Documento {
   empresa: Empresa
 }
 
-export const exemplo: Empresa = {
-  nome: 'Oficina Horizonte', razao: 'Oficina Horizonte Serviços', documento: '',
-  telefone: '', email: 'contato@horizonte.example', endereco: 'Campinas, SP',
-  tipoChave: 'E-mail', chave: 'pix@horizonte.example', recebedor: 'OFICINA HORIZONTE',
-  cidade: 'CAMPINAS', logo: '', demonstracao: true,
+const empresaVazia: Empresa = {
+  nome: '', razao: '', documento: '', telefone: '', email: '', endereco: '',
+  tipoChave: 'E-mail', chave: '', recebedor: '', cidade: '', logo: '', demonstracao: false,
 }
 
 export function hoje(dias = 0): string {
@@ -58,17 +56,11 @@ export function hoje(dias = 0): string {
 
 export const novoItem = (): Item => ({ id: crypto.randomUUID(), descricao: '', quantidade: '1', unitario: '' })
 
-export function novoDocumento(comExemplo = false): Documento {
+export function novoDocumento(): Documento {
   return {
     id: crypto.randomUUID(), numero: 0, tipo: 'Orçamento',
-    cliente: comExemplo ? 'Marina Almeida' : '', telefone: '', fiscal: '',
-    emissao: hoje(), prazo: hoje(7),
-    itens: comExemplo ? [
-      { ...novoItem(), descricao: 'Visita técnica e diagnóstico', unitario: '150,00' },
-      { ...novoItem(), descricao: 'Instalação de tomadas', quantidade: '3', unitario: '65,00' },
-    ] : [novoItem()],
-    desconto: '', descontoTipo: 'R$', acrescimo: '',
-    observacoes: comExemplo ? 'Garantia de 90 dias sobre a mão de obra.' : '',
+    cliente: '', telefone: '', fiscal: '', emissao: hoje(), prazo: hoje(7),
+    itens: [novoItem()], desconto: '', descontoTipo: 'R$', acrescimo: '', observacoes: '',
   }
 }
 
@@ -118,13 +110,13 @@ export interface Arquivo {
   tema?: 'claro' | 'escuro'
 }
 
-export function lerArquivo(): Arquivo {
-  const bruto = localStorage.getItem('orcamentowpp-v1')
-  return bruto ? JSON.parse(bruto) as Arquivo : { empresa: exemplo, registros: [], proximo: 1 }
+export function lerArquivo(conta: string): Arquivo {
+  const bruto = localStorage.getItem('orcamentowpp-conta-' + conta)
+  return bruto ? JSON.parse(bruto) as Arquivo : { empresa: { ...empresaVazia }, registros: [], proximo: 1 }
 }
 
-export function gravarArquivo(arquivo: Arquivo) {
-  localStorage.setItem('orcamentowpp-v1', JSON.stringify(arquivo))
+export function gravarArquivo(conta: string, arquivo: Arquivo) {
+  localStorage.setItem('orcamentowpp-conta-' + conta, JSON.stringify(arquivo))
 }
 
 export function telefoneWhatsApp(entrada: string): string | null {

@@ -5,7 +5,7 @@
 
 ## Demonstração
 
-O vídeo mostra a criação de um orçamento com desconto, a geração do PDF, a validação do Pix, a preparação da mensagem para o WhatsApp e a conversão em recibo. A gravação foi acelerada para 2×, com legendas em português e sem áudio.
+O vídeo mostra a criação de um orçamento com desconto, a geração do PDF, a validação do Pix, a preparação da mensagem para o WhatsApp e a conversão em recibo. A gravação da versão anterior usa dados de demonstração. O aplicativo atual abre com cadastro e login. A gravação foi acelerada para 2×, com legendas em português e sem áudio.
 
 [![Demonstração animada do OrcamentoWpp](./docs/demonstracao.gif)](https://brunnnodeveloper.github.io/OrcamentoWpp/demonstracao/)
 
@@ -17,7 +17,7 @@ O OrcamentoWpp ajuda eletricistas, mecânicos, técnicos e outros prestadores de
 
 ## Como usar
 
-1. Abra **Minha Empresa** para trocar o perfil fictício pelos seus dados, adicionar a logo e configurar uma chave Pix já cadastrada no seu banco.
+1. Crie uma conta, confirme seu e-mail e aguarde a aprovação da compra. Abra **Minha Empresa** para informar seus dados e configurar uma chave Pix cadastrada no seu banco.
 2. No **Editor**, escolha o tipo de documento. Preencha os dados do cliente, as datas, os itens e, se necessário, o desconto, o frete e a garantia.
 3. Gere um **PDF A4** ou use **Abrir no WhatsApp** para preparar a mensagem com os itens, o total e o Pix Copia e Cola. O WhatsApp exige conexão e pede que você confirme o envio. Para mandar o PDF, anexe o arquivo baixado na conversa.
 4. Use o **Histórico** para buscar por cliente, duplicar, excluir ou converter um orçamento em recibo após confirmar a quitação.
@@ -25,17 +25,17 @@ O OrcamentoWpp ajuda eletricistas, mecânicos, técnicos e outros prestadores de
 
 ## Instalação e funcionamento offline
 
-Abra o build publicado em HTTPS e use **Instalar aplicativo** ou **Adicionar à tela inicial** no menu do navegador compatível. Depois que o armazenamento offline estiver pronto, é possível reabrir o aplicativo, editar documentos, validar o Pix e exportar PDFs sem conexão. Para testar localmente, use o servidor de prévia do build.
+Abra o build publicado em HTTPS e use **Instalar aplicativo** ou **Adicionar à tela inicial** no menu do navegador compatível. Depois de entrar e validar o acesso, o editor já aberto permite editar documentos, validar o Pix e exportar PDFs sem conexão. Abra uma nova sessão com internet. Para testar localmente, use o servidor de prévia do build.
 
 O app guarda o perfil, o rascunho e o histórico no armazenamento local do navegador. Os documentos salvos preservam o perfil de empresa usado na emissão. Limpar os dados do site apaga o histórico local. Guarde os PDFs que precisar manter.
 
-O Pix usa BR Code estático EMVCo com CRC-16/CCITT-FALSE. O CRC verifica a integridade do código. Confirme a titularidade da chave e o pagamento no banco. A chave fictícia do perfil de demonstração serve para testar o fluxo.
+O Pix usa BR Code estático EMVCo com CRC-16/CCITT-FALSE. O CRC verifica a integridade do código. Confirme a titularidade da chave e o pagamento no banco.
 
 ## Desenvolvimento
 
-O aplicativo usa React, TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, qrcode, jsPDF e Vitest. Tudo roda no navegador, sem conta, servidor de aplicação ou chaves de API.
+O aplicativo usa React, TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, qrcode, jsPDF e Vitest. O Supabase Auth gerencia contas e sessões. O banco autoriza o acesso ao painel, e os documentos continuam no navegador. Veja a [configuração de contas e e-mails](./docs/contas-e-email.md).
 
-Use Node.js 22.12 ou superior.
+Use Node.js 22.12 ou superior. Para rodar localmente, copie os valores públicos de .env.production para .env.local e autorize o endereço do servidor de desenvolvimento nos redirecionamentos do Supabase.
 
 ```sh
 npm ci
