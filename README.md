@@ -17,7 +17,7 @@ O OrcamentoWpp ajuda eletricistas, mecânicos, técnicos e outros prestadores de
 
 ## Como usar
 
-1. Crie uma conta, confirme seu e-mail e aguarde a aprovação da compra. Abra **Minha Empresa** para informar seus dados e configurar uma chave Pix cadastrada no seu banco.
+1. Após combinar a compra com o administrador, use a referência recebida por e-mail para criar a conta, confirme seu endereço e aguarde a aprovação. Abra **Minha Empresa** para informar seus dados e configurar uma chave Pix cadastrada no seu banco.
 2. No **Editor**, escolha o tipo de documento. Preencha os dados do cliente, as datas, os itens e, se necessário, o desconto, o frete e a garantia.
 3. Gere um **PDF A4** ou use **Abrir no WhatsApp** para preparar a mensagem com os itens, o total e o Pix Copia e Cola. O WhatsApp exige conexão e pede que você confirme o envio. Para mandar o PDF, anexe o arquivo baixado na conversa.
 4. Use o **Histórico** para buscar por cliente, duplicar, excluir ou converter um orçamento em recibo após confirmar a quitação.

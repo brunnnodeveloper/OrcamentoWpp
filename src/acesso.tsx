@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { createClient, type Session } from '@supabase/supabase-js'
+import { ReferenciasCompra } from './referencias-compra'
 import { ReceiptText, ShieldCheck } from 'lucide-react'
 
 const url = import.meta.env.VITE_SUPABASE_URL
@@ -50,12 +51,12 @@ function Formulario({ modo, mudar }: { modo: Modo; mudar: (modo: Modo) => void }
     try {
       if (modo === 'cadastro') {
         const nome = String(campos.get('nome') ?? '').trim()
-        const referencia_compra = String(campos.get('compra') ?? '').trim()
-        if (!nome || !referencia_compra) { setErro('Preencha o nome e a referência da compra.'); return }
+        const codigo_convite = String(campos.get('compra') ?? '').trim().toUpperCase()
+        if (!nome || !/^OW-[0-9A-F]{32}$/.test(codigo_convite)) { setErro('Informe seu nome e o código completo que você recebeu por e-mail.'); return }
         const { error } = await supabase.auth.signUp({
-          email, password, options: { emailRedirectTo: voltarAoApp(), data: { nome, referencia_compra } },
+          email, password, options: { emailRedirectTo: voltarAoApp(), data: { nome, codigo_convite } },
         })
-        if (error) { setErro('Não foi possível criar a conta. Verifique os dados e tente novamente.'); return }
+        if (error) { setErro('Não foi possível criar a conta. Confira se usou o mesmo e-mail que recebeu o código e se a referência ainda está válida.'); return }
         setAviso('Se o cadastro foi aceito, você receberá um link para confirmar o e-mail. Depois, aguarde a aprovação.')
       } else if (modo === 'recuperar') {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: voltarAoApp() })
@@ -84,7 +85,7 @@ function Formulario({ modo, mudar }: { modo: Modo; mudar: (modo: Modo) => void }
       {modo !== 'nova-senha' && <label className="campo"><span>E-mail</span><input type="email" name="email" autoComplete="email" maxLength={254} required /></label>}
       {modo !== 'recuperar' && <label className="campo"><span>{modo === 'nova-senha' ? 'Nova senha' : 'Senha'}</span><input name="senha" type="password" autoComplete={modo === 'entrar' ? 'current-password' : 'new-password'}
         minLength={modo === 'entrar' ? 1 : 12} maxLength={72} required /></label>}
-      {modo === 'cadastro' && <label className="campo"><span>Referência da compra</span><input name="compra" maxLength={100} required placeholder="Número do pedido ou do comprovante" /></label>}
+      {modo === 'cadastro' && <label className="campo"><span>Referência da compra</span><input name="compra" autoComplete="off" spellCheck={false} maxLength={45} required placeholder="Código recebido por e-mail" /></label>}
       {erro && <p className="erro" role="alert">{erro}</p>}
       {aviso && <p className="sucesso" role="status">{aviso}</p>}
       <button className="botao primario" disabled={ocupado}>{ocupado ? 'Aguarde…' : botoes[modo]}</button>
@@ -157,6 +158,8 @@ function PainelAdministrativo({ sair }: { sair: () => void }) {
       <p>Confira a compra antes de autorizar o acesso à ferramenta.</p></div>
       <button className="botao" onClick={sair}>Sair</button>
     </header>
+    <div className="pilha">
+    {supabase && <ReferenciasCompra api={supabase} />}
     <section className="painel">
       <h2><ShieldCheck /> Compradores</h2>
       <div className="campos">
@@ -185,6 +188,7 @@ function PainelAdministrativo({ sair }: { sair: () => void }) {
         <button className="botao" onClick={() => setAtualizacao(valor => valor + 1)}>Atualizar lista</button>
       </div>
     </section>
+    </div>
   </main>
 }
 

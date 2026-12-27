@@ -15,6 +15,18 @@ function resposta(status: number, mensagem: string) {
   return Response.json({ mensagem }, { status, headers })
 }
 
+function abrirSmtp(usuario: string, senha: string) {
+  return nodemailer.createTransport({
+    host: 'smtp.hostinger.com',
+    port: 465,
+    secure: true,
+    auth: { user: usuario, pass: senha },
+    connectionTimeout: 12000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+  })
+}
+
 Deno.serve(async request => {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
   if (request.method !== 'POST') return resposta(405, 'Método indisponível.')
@@ -35,15 +47,42 @@ Deno.serve(async request => {
   }
 
   const corpo = await request.json().catch(() => null)
-  const id = corpo?.comprador
-  if (typeof id !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
-    return resposta(400, 'Comprador inválido.')
-  }
-
   const senha = Deno.env.get('SMTP_PASSWORD')
   const usuario = Deno.env.get('SMTP_USERNAME')
   const remetente = Deno.env.get('SMTP_APPROVAL_FROM') || 'noreply@brunnodev.store'
   if (!senha || !usuario) return resposta(503, 'O envio por SMTP ainda precisa ser configurado.')
+
+  if (corpo?.referencia !== undefined) {
+    const codigo = corpo.referencia
+    if (typeof codigo !== 'string' || !/^OW-[A-F0-9]{32}$/.test(codigo)) return resposta(400, 'Referência inválida.')
+    const { data: destino, error } = await api.rpc('destino_referencia', { referencia: codigo })
+    if (error || !destino) return resposta(409, 'A referência não está disponível para envio.')
+    const transporte = abrirSmtp(usuario, senha)
+    try {
+      const envio = await transporte.sendMail({
+        from: { name: 'OrcamentoWpp', address: remetente },
+        to: { name: '', address: destino as string },
+        replyTo: suporte,
+        subject: 'Sua referência de compra do OrcamentoWpp',
+        text: 'Olá!\n\nSua referência de compra é: ' + codigo
+          + '\n\nAbra ' + app + ' e selecione Criar conta.'
+          + ' Use o mesmo e-mail que recebeu esta mensagem e informe a referência de compra.'
+          + ' O código é válido por sete dias a partir da emissão e pode ser usado uma única vez.'
+          + '\n\nConfirme seu e-mail e aguarde a aprovação do administrador. Para ajuda, escreva para ' + suporte + '.',
+      })
+      if (!envio.accepted?.length) return resposta(502, 'O servidor SMTP não aceitou o destinatário.')
+      return resposta(200, 'Referência enviada ao comprador.')
+    } catch {
+      return resposta(502, 'Não foi possível confirmar o envio da referência.')
+    } finally {
+      transporte.close()
+    }
+  }
+
+  const id = corpo?.comprador
+  if (typeof id !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+    return resposta(400, 'Comprador inválido.')
+  }
 
   const banco = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -64,15 +103,7 @@ Deno.serve(async request => {
       : resposta(409, 'O acesso não está aprovado ou há um envio em andamento.')
   }
 
-  const transporte = nodemailer.createTransport({
-    host: 'smtp.hostinger.com',
-    port: 465,
-    secure: true,
-    auth: { user: usuario, pass: senha },
-    connectionTimeout: 12000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000,
-  })
+  const transporte = abrirSmtp(usuario, senha)
   try {
     const envio = await transporte.sendMail({
       from: { name: 'OrcamentoWpp', address: remetente },
