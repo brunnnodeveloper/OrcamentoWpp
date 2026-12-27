@@ -107,16 +107,12 @@ export interface Arquivo {
   registros: Registro[]
   proximo: number
   rascunho?: Documento
+  rascunhosRecuperados?: Documento[]
   tema?: 'claro' | 'escuro'
 }
 
-export function lerArquivo(conta: string): Arquivo {
-  const bruto = localStorage.getItem('orcamentowpp-conta-' + conta)
-  return bruto ? JSON.parse(bruto) as Arquivo : { empresa: { ...empresaVazia }, registros: [], proximo: 1 }
-}
-
-export function gravarArquivo(conta: string, arquivo: Arquivo) {
-  localStorage.setItem('orcamentowpp-conta-' + conta, JSON.stringify(arquivo))
+export function novoArquivo(): Arquivo {
+  return { empresa: { ...empresaVazia }, registros: [], proximo: 1 }
 }
 
 export function telefoneWhatsApp(entrada: string): string | null {

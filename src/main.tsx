@@ -1,10 +1,12 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { carregarArquivo, salvarArquivo, type ArquivoRemoto } from './arquivo-nuvem'
 import { Marca, CreditoMarca } from './marca'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, Building2, Check, ChevronRight, CircleHelp, ClipboardCopy, Download, FileText, History, Moon, Plus, QrCode, ReceiptText, ShieldCheck, Sun, Trash2 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { ascii, gerarPix, normalizarChave, tiposChave, validarPix } from './pix'
-import { codigo, dataBr, decimal, gravarArquivo, hoje, lerArquivo, novoDocumento, novoItem, reais, telefoneWhatsApp, totais, type Arquivo, type Documento, type Empresa, type Registro } from './dados'
+import { codigo, dataBr, decimal, hoje, novoDocumento, novoItem, reais, telefoneWhatsApp, totais, type Arquivo, type Documento, type Empresa, type Registro } from './dados'
 import { Acesso } from './acesso'
 import './estilo.css'
 
@@ -39,11 +41,15 @@ function pixDo(d: Documento, empresa: Empresa) {
   })
 }
 
-function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: () => void }) {
-  const [arquivo, setArquivo] = useState(inicial)
+function App({ api, inicial, conta, sair }: { api: SupabaseClient; inicial: ArquivoRemoto; conta: string; sair: () => void }) {
+  const [arquivo, setArquivo] = useState(inicial.conteudo)
+  const revisao = useRef(inicial.revisao)
+  const gravando = useRef(false)
+  const [sincronizando, setSincronizando] = useState(false)
+  const [online, setOnline] = useState(navigator.onLine)
   const [aba, setAba] = useState<Aba>('Editor')
-  const [d, setD] = useState<Documento>(() => inicial.rascunho ?? novoDocumento())
-  const [empresa, setEmpresa] = useState(inicial.empresa)
+  const [d, setD] = useState<Documento>(() => inicial.conteudo.rascunho ?? novoDocumento())
+  const [empresa, setEmpresa] = useState(inicial.conteudo.empresa)
   const [busca, setBusca] = useState('')
   const [aviso, setAviso] = useState('')
   const [falha, setFalha] = useState('')
@@ -52,7 +58,6 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
   const [pixVerificado, setPixVerificado] = useState<ReturnType<typeof validarPix> | null>(null)
   const [erroPix, setErroPix] = useState('')
   const [ocupado, setOcupado] = useState(false)
-  const [offlinePronto, setOfflinePronto] = useState(false)
   const titular = arquivo.registros.find(r => r.id === d.id)?.empresa ?? arquivo.empresa
   const totaisAtuais = totais(d)
   let pix = ''
@@ -63,20 +68,45 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
     avisoPix = (erro as Error).message
   }
 
+  const persistir = useCallback(async (proximo: Arquivo, rascunho: Documento) => {
+    if (gravando.current) throw new Error('Aguarde a sincronização em andamento.')
+    gravando.current = true
+    setSincronizando(true)
+    const completo = { ...proximo, rascunho }
+    try {
+      const salvo = await salvarArquivo(api, conta, completo, revisao.current)
+      revisao.current = salvo.revisao
+      setArquivo(completo)
+    } finally {
+      gravando.current = false
+      setSincronizando(false)
+    }
+  }, [api, conta])
+
   useEffect(() => {
-    if ('serviceWorker' in navigator && import.meta.env.PROD) {
-      void navigator.serviceWorker.ready.then(() => setOfflinePronto(true))
+    const atualizarRede = () => setOnline(navigator.onLine)
+    window.addEventListener('online', atualizarRede)
+    window.addEventListener('offline', atualizarRede)
+    return () => {
+      window.removeEventListener('online', atualizarRede)
+      window.removeEventListener('offline', atualizarRede)
     }
   }, [])
 
   useEffect(() => {
     document.documentElement.dataset.tema = arquivo.tema ?? 'claro'
-    try {
-      gravarArquivo(conta, { ...arquivo, rascunho: d })
-    } catch {
-      setFalha('O armazenamento local está indisponível ou cheio. Exporte os documentos que deseja preservar.')
+  }, [arquivo.tema])
+
+  useEffect(() => {
+    if (ocupado || arquivo.rascunho === d) return
+    const sincronizar = () => {
+      if (gravando.current || !navigator.onLine) return
+      void persistir(arquivo, d).catch(erro => setFalha(erro.message))
     }
-  }, [arquivo, d, conta])
+    const timer = window.setTimeout(sincronizar, 1200)
+    window.addEventListener('online', sincronizar)
+    return () => { window.clearTimeout(timer); window.removeEventListener('online', sincronizar) }
+  }, [arquivo, d, ocupado, persistir])
 
   useEffect(() => {
     let atual = true
@@ -100,13 +130,7 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
     setD(atual => ({ ...atual, [campo]: valor }))
   }
 
-  function persistir(proximo: Arquivo, rascunho = d) {
-    const completo = { ...proximo, rascunho }
-    gravarArquivo(conta, completo)
-    setArquivo(completo)
-  }
-
-  function guardar(): Registro {
+  async function guardar(): Promise<Registro> {
     const calculo = totais(d)
     if (!titular.nome.trim()) throw new Error('Cadastre os dados em Minha Empresa antes de emitir documentos.')
     if (!d.cliente.trim()) throw new Error('Informe o nome do cliente.')
@@ -117,19 +141,26 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
       || !calculo.valido) throw new Error('Revise os itens, valores e desconto do documento.')
     const registro = { ...d, empresa: titular, numero: d.numero || arquivo.proximo }
     const registros = [registro, ...arquivo.registros.filter(r => r.id !== d.id)]
-    persistir({ ...arquivo, registros, proximo: arquivo.proximo + (d.numero ? 0 : 1) }, registro)
+    await persistir({ ...arquivo, registros, proximo: arquivo.proximo + (d.numero ? 0 : 1) }, registro)
     setD(registro)
     return registro
   }
 
   async function acao(tipo: 'salvar' | 'pdf' | 'whatsapp') {
+    if (ocupado || gravando.current) return
+    let janela: Window | null = null
     setAviso('')
     setFalha('')
     setOcupado(true)
     try {
       const telefone = telefoneWhatsApp(d.telefone)
       if (tipo === 'whatsapp' && !telefone) throw new Error('Informe um telefone brasileiro com DDD para abrir o WhatsApp.')
-      const registro = guardar()
+      if (tipo === 'whatsapp') {
+        janela = window.open('', '_blank')
+        if (!janela) throw new Error('Permita que o navegador abra a aba do WhatsApp.')
+        janela.opener = null
+      }
+      const registro = await guardar()
       if (tipo === 'salvar') {
         setAviso('Documento salvo no histórico.')
         return
@@ -150,10 +181,11 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
           (registro.tipo === 'Recibo' ? 'Quitado em ' : 'Válido até ') + dataBr(registro.prazo),
           codigoPix ? (registro.tipo === 'Recibo' ? 'Pix de referência, valor já quitado:\n' : 'Pix Copia e Cola:\n') + codigoPix : '',
         ].filter(Boolean).join('\n')
-        window.open('https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto), '_blank', 'noopener,noreferrer')
+        janela?.location.replace('https://wa.me/' + telefone + '?text=' + encodeURIComponent(texto))
         setAviso('Mensagem preparada no WhatsApp. Anexe o PDF baixado se desejar.')
       }
     } catch (erro) {
+      janela?.close()
       setFalha(erro instanceof Error ? erro.message : 'Não foi possível concluir esta ação.')
     } finally {
       setOcupado(false)
@@ -169,7 +201,9 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
     }
   }
 
-  function salvarEmpresa() {
+  async function salvarEmpresa() {
+    if (ocupado || gravando.current) return
+    setOcupado(true)
     setFalha('')
     setAviso('')
     try {
@@ -179,11 +213,13 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
       const chave = empresa.chave.trim() ? normalizarChave(empresa.tipoChave, empresa.chave) : ''
       if (chave && (!recebedor || !cidade)) throw new Error('Informe o nome e a cidade do recebedor Pix.')
       const perfil = { ...empresa, recebedor, cidade, chave, demonstracao: false }
-      persistir({ ...arquivo, empresa: perfil })
+      await persistir({ ...arquivo, empresa: perfil }, d)
       setEmpresa(perfil)
-      setAviso('Perfil da empresa salvo neste dispositivo.')
+      setAviso('Perfil da empresa salvo no Supabase.')
     } catch (erro) {
       setFalha((erro as Error).message)
+    } finally {
+      setOcupado(false)
     }
   }
 
@@ -207,13 +243,15 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
     leitor.readAsDataURL(arquivoLogo)
   }
 
-  function historico(registro: Registro, operacao: 'abrir' | 'duplicar' | 'excluir' | 'converter') {
+  async function historico(registro: Registro, operacao: 'abrir' | 'duplicar' | 'excluir' | 'converter') {
+    if (ocupado || gravando.current) return
+    setOcupado(true)
     setFalha('')
     try {
       if (operacao === 'excluir') {
         if (!window.confirm('Excluir ' + registro.tipo.toLowerCase() + ' ' + codigo(registro.numero) + '?')) return
         const rascunho = d.id === registro.id ? novoDocumento() : d
-        persistir({ ...arquivo, registros: arquivo.registros.filter(r => r.id !== registro.id) }, rascunho)
+        await persistir({ ...arquivo, registros: arquivo.registros.filter(r => r.id !== registro.id) }, rascunho)
         setD(rascunho)
         setAviso('Documento excluído.')
         return
@@ -221,7 +259,7 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
       if (operacao === 'converter') {
         const recibo: Registro = { ...registro, id: crypto.randomUUID(), numero: arquivo.proximo,
           tipo: 'Recibo', emissao: hoje(), prazo: hoje() }
-        persistir({ ...arquivo, registros: [recibo, ...arquivo.registros], proximo: arquivo.proximo + 1 }, recibo)
+        await persistir({ ...arquivo, registros: [recibo, ...arquivo.registros], proximo: arquivo.proximo + 1 }, recibo)
         setD(recibo)
       } else if (operacao === 'duplicar') {
         setD({ ...registro, id: crypto.randomUUID(), numero: 0, emissao: hoje(), prazo: hoje(registro.tipo === 'Recibo' ? 0 : 7) })
@@ -231,7 +269,9 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
       navegar('Editor')
       if (operacao === 'converter') setAviso('Recibo criado e salvo. O orçamento original segue no histórico.')
     } catch {
-      setFalha('Não foi possível atualizar o histórico local.')
+      setFalha('Não foi possível atualizar o histórico na nuvem.')
+    } finally {
+      setOcupado(false)
     }
   }
 
@@ -252,17 +292,19 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
         <button key={nome} aria-current={aba === nome ? 'page' : undefined} onClick={() => navegar(nome)}>
           <Icone size={18} />{nome}<ChevronRight className="seta" size={15} />
         </button>)}</nav>
-      <div className="rodape-lateral"><ShieldCheck size={18} /><span>Dados neste dispositivo<small>{offlinePronto ? 'Disponível offline' : 'Armazenamento local'}</small></span></div>
+      <div className="rodape-lateral"><ShieldCheck size={18} /><span>Arquivo no Supabase<small>{sincronizando ? 'Sincronizando…' : online ? 'Armazenamento na nuvem' : 'Sem conexão'}</small></span></div>
     </aside>
 
     <main>
       <div className="topo"><span>Documentos <ChevronRight size={14} /> <b>{aba}</b></span><div className="acoes"><button className="botao" onClick={sair}>Sair</button>
         <button className="botao icone" aria-label={arquivo.tema === 'escuro' ? 'Ativar tema claro' : 'Ativar tema escuro'}
-          onClick={() => setArquivo({ ...arquivo, tema: arquivo.tema === 'escuro' ? 'claro' : 'escuro' })}>
+          disabled={ocupado || sincronizando} onClick={() => void persistir({ ...arquivo, tema: arquivo.tema === 'escuro' ? 'claro' : 'escuro' }, d).catch(erro => setFalha(erro.message))}>
           {arquivo.tema === 'escuro' ? <Sun size={18} /> : <Moon size={18} />}
         </button></div>
       </div>
       <div className="conteudo">
+        {!online && <p className="faixa" role="status">Sem internet. As alterações ficam nesta tela até a conexão voltar.</p>}
+        <fieldset className="contents" disabled={ocupado}>
         <header className="cabecalho">
           <div><p className="rotulo">{aba === 'Editor' ? 'DOCUMENTOS DE SERVIÇO' : 'ORÇAMENTO WHATSAPP'}</p>
             <h1>{aba === 'Editor' ? 'Editor de documentos' : aba}</h1>
@@ -323,9 +365,9 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
                   <div><dt>Desconto</dt><dd>{reais(totaisAtuais.desconto)}</dd></div>
                   <div><dt>Acréscimo ou frete</dt><dd>{reais(totaisAtuais.acrescimo)}</dd></div></dl>
                 <div className="valor"><span>Valor total</span><strong>{totaisAtuais.valido ? reais(totaisAtuais.total) : 'Revise os valores'}</strong></div>
-                <button className="botao primario" disabled={ocupado} onClick={() => void acao('pdf')}><Download size={17} /> Gerar PDF</button>
-                <button className="botao" disabled={ocupado} onClick={() => void acao('whatsapp')}><ArrowUpRight size={17} /> Abrir no WhatsApp</button>
-                <button className="botao salvar" disabled={ocupado} onClick={() => void acao('salvar')}>Salvar no histórico</button>
+                <button className="botao primario" disabled={ocupado || sincronizando} onClick={() => void acao('pdf')}><Download size={17} /> Gerar PDF</button>
+                <button className="botao" disabled={ocupado || sincronizando} onClick={() => void acao('whatsapp')}><ArrowUpRight size={17} /> Abrir no WhatsApp</button>
+                <button className="botao salvar" disabled={ocupado || sincronizando} onClick={() => void acao('salvar')}>Salvar no histórico</button>
               </section>
               <Painel icone={<QrCode />} titulo={d.tipo === 'Recibo' ? 'Referência Pix' : 'Pagamento via Pix'}>
                 {pix ? <div className="pix-cartao">
@@ -360,20 +402,37 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
               <Campo titulo="Nome do recebedor" valor={empresa.recebedor} mudar={v => setEmpresa({ ...empresa, recebedor: v })} />
               <Campo titulo="Cidade do recebedor" valor={empresa.cidade} mudar={v => setEmpresa({ ...empresa, cidade: v })} />
               <p className="muted">O BR Code usa caracteres ASCII, com até 25 para o nome e 15 para a cidade.</p>
-              <button className="botao primario" onClick={salvarEmpresa}><Check size={17} /> Salvar empresa</button>
+              <button className="botao primario" disabled={sincronizando} onClick={() => void salvarEmpresa()}><Check size={17} /> Salvar empresa</button>
             </div>
           </Painel>
         </div>}
 
         {aba === 'Histórico' && <Painel icone={<History />} titulo="Documentos salvos">
           <Campo titulo="Buscar por cliente" valor={busca} mudar={setBusca} sugestao="Digite o nome do cliente" />
+          {!!arquivo.rascunhosRecuperados?.length && <div className="historico">
+            <p className="muted">Rascunhos recuperados do armazenamento anterior</p>
+            {arquivo.rascunhosRecuperados.map(rascunho => <article key={rascunho.id}>
+              <b>{rascunho.cliente || 'Rascunho sem cliente'}</b>
+              <div className="acoes">
+                <button className="botao" disabled={sincronizando} onClick={() => { setD(rascunho); navegar('Editor') }}>Abrir rascunho</button>
+                <button className="botao perigo" disabled={sincronizando} onClick={() => {
+                  if (!window.confirm('Excluir o rascunho recuperado?')) return
+                  const rascunhosRecuperados = arquivo.rascunhosRecuperados?.filter(item => item.id !== rascunho.id)
+                  const atual = d.id === rascunho.id ? novoDocumento() : d
+                  void persistir({ ...arquivo, rascunhosRecuperados }, atual)
+                    .then(() => { if (atual !== d) setD(anterior => anterior === d ? atual : anterior) })
+                    .catch(erro => setFalha(erro.message))
+                }}>Excluir rascunho</button>
+              </div>
+            </article>)}
+          </div>}
           <div className="historico">{arquivo.registros.filter(r => r.cliente.toLocaleLowerCase('pt-BR').includes(busca.trim().toLocaleLowerCase('pt-BR'))).map(r =>
             <article key={r.id}><div><b>{r.cliente}</b><p>{r.tipo} {codigo(r.numero)} · {dataBr(r.emissao)} · {reais(totais(r).total)}</p></div>
               <div className="acoes">
-                <button className="botao" onClick={() => historico(r, 'abrir')}>Abrir</button>
-                <button className="botao" onClick={() => historico(r, 'duplicar')}>Duplicar</button>
-                {r.tipo === 'Orçamento' && <button className="botao" onClick={() => historico(r, 'converter')}>Converter em recibo</button>}
-                <button className="botao perigo" onClick={() => historico(r, 'excluir')}>Excluir</button>
+                <button className="botao" disabled={sincronizando} onClick={() => void historico(r, 'abrir')}>Abrir</button>
+                <button className="botao" disabled={sincronizando} onClick={() => void historico(r, 'duplicar')}>Duplicar</button>
+                {r.tipo === 'Orçamento' && <button className="botao" disabled={sincronizando} onClick={() => void historico(r, 'converter')}>Converter em recibo</button>}
+                <button className="botao perigo" disabled={sincronizando} onClick={() => void historico(r, 'excluir')}>Excluir</button>
               </div></article>)}
             {!arquivo.registros.some(r => r.cliente.toLocaleLowerCase('pt-BR').includes(busca.trim().toLocaleLowerCase('pt-BR'))) &&
               <p className="muted">Nenhum documento encontrado.</p>}</div>
@@ -400,7 +459,8 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
           </Painel>
         </div>}
 
-        <footer className="rodape"><ShieldCheck size={15} /> Seus dados ficam neste dispositivo. <CreditoMarca /></footer>
+        </fieldset>
+        <footer className="rodape"><ShieldCheck size={15} /> Seus documentos ficam na sua conta no Supabase. <CreditoMarca /></footer>
       </div>
       {(aviso || falha) && <div className={'notificacao ' + (falha ? 'erro' : 'sucesso')} role={falha ? 'alert' : 'status'}>
         {falha || aviso}<button className="botao" onClick={() => { setAviso(''); setFalha('') }}>Fechar</button>
@@ -409,14 +469,33 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
   </div>
 }
 
-function EditorDaConta({ conta, sair }: { conta: string; sair: () => void }) {
-  try {
-    return <App inicial={lerArquivo(conta)} conta={conta} sair={sair} />
-  } catch {
-    return <main className="conteudo"><h1>Armazenamento indisponível</h1><p>Não foi possível carregar os dados locais desta conta.</p><button className="botao" onClick={sair}>Sair</button></main>
-  }
+function EditorDaConta({ api, conta, sair }: { api: SupabaseClient; conta: string; sair: () => void }) {
+  const [inicial, setInicial] = useState<ArquivoRemoto>()
+  const [erro, setErro] = useState('')
+  const [tentativa, setTentativa] = useState(0)
+
+  useEffect(() => {
+    const controle = new AbortController()
+    setErro('')
+    void carregarArquivo(api, conta, controle.signal).then(dados => {
+      if (!controle.signal.aborted) setInicial(dados)
+    }).catch(falha => {
+      if (!controle.signal.aborted) setErro(falha.message)
+    })
+    return () => controle.abort()
+  }, [api, conta, tentativa])
+
+  if (inicial) return <App inicial={inicial} api={api} conta={conta} sair={sair} />
+  return <main className="conteudo">
+    <h1>{erro ? 'Não foi possível abrir seu arquivo' : 'Carregando seus documentos'}</h1>
+    {erro && <p className="erro" role="alert">{erro}</p>}
+    <div className="acoes mt-4">
+      {erro && <button className="botao primario" onClick={() => setTentativa(valor => valor + 1)}>Tentar novamente</button>}
+      <button className="botao" onClick={sair}>Sair</button>
+    </div>
+  </main>
 }
 
 createRoot(document.getElementById('root')!).render(
-  <Acesso editor={(conta, sair) => <EditorDaConta key={conta} conta={conta} sair={sair} />} />,
+  <Acesso editor={(api, conta, sair) => <EditorDaConta key={conta} api={api} conta={conta} sair={sair} />} />,
 )

@@ -1,13 +1,14 @@
+import { apagarArquivoLegado, limparArquivosExcluidos } from './arquivo-nuvem'
 import { AuditoriaCompradores } from './auditoria-compradores'
 import { Marca, CreditoMarca } from './marca'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { createClient, type Session } from '@supabase/supabase-js'
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { ReferenciasCompra } from './referencias-compra'
 import { ShieldCheck } from 'lucide-react'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const chave = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-const supabase = url && chave ? createClient(url, chave) : null
+const supabase = url && chave ? createClient(url, chave, { global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) } }) : null
 const voltarAoApp = () => new URL('.', window.location.href).href
 type Modo = 'entrar' | 'cadastro' | 'recuperar' | 'nova-senha'
 type Situacao = 'pendente' | 'aprovado' | 'revogado'
@@ -171,6 +172,7 @@ function PainelAdministrativo({ sair }: { sair: () => void }) {
         setErro('Não foi possível confirmar a exclusão. Atualize a lista antes de tentar novamente.')
         return
       }
+      apagarArquivoLegado(registro.id)
       setDados(lista => lista.filter(item => item.id !== registro.id))
       if (dados.length === 1) setPagina(valor => Math.max(0, valor - 1))
       setAviso('Conta excluída. O e-mail está liberado para um novo cadastro com outra referência.')
@@ -227,13 +229,28 @@ function PainelAdministrativo({ sair }: { sair: () => void }) {
   </main>
 }
 
-export function Acesso({ editor }: { editor: (conta: string, sair: () => void) => ReactNode }) {
+export function Acesso({ editor }: { editor: (api: SupabaseClient, conta: string, sair: () => void) => ReactNode }) {
   const [sessao, setSessao] = useState<Session | null>()
   const [modo, setModo] = useState<Modo>('entrar')
   const [conta, setConta] = useState<Comprador | null>(null)
   const [erro, setErro] = useState('')
   const [tentativa, setTentativa] = useState(0)
   const usuario = sessao?.user.id
+
+  useEffect(() => {
+    const api = supabase
+    if (!api) return
+    const limpar = () => { if (navigator.onLine && !document.hidden) void limparArquivosExcluidos(api) }
+    limpar()
+    const intervalo = window.setInterval(limpar, 45000)
+    window.addEventListener('online', limpar)
+    document.addEventListener('visibilitychange', limpar)
+    return () => {
+      window.clearInterval(intervalo)
+      window.removeEventListener('online', limpar)
+      document.removeEventListener('visibilitychange', limpar)
+    }
+  }, [])
 
   useEffect(() => {
     if (!supabase) return
@@ -283,7 +300,7 @@ export function Acesso({ editor }: { editor: (conta: string, sair: () => void) =
   if (modo === 'nova-senha' || sessao === null) return <Formulario key={modo} modo={modo} mudar={setModo} />
   const atual = conta && conta.id === usuario ? conta : null
   if (atual?.email_confirmado && atual.status === 'aprovado') {
-    return atual.papel === 'administrador' ? <PainelAdministrativo sair={sair} /> : editor(atual.id, sair)
+    return atual.papel === 'administrador' ? <PainelAdministrativo sair={sair} /> : editor(supabase, atual.id, sair)
   }
   return <Moldura titulo={atual ? statusTexto[atual.status] : erro ? 'Verificação indisponível' : 'Verificando acesso'}>
     <p className={erro ? 'erro' : 'muted'} role="status">{erro || (atual

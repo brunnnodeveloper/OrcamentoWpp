@@ -23,17 +23,17 @@ O OrcamentoWpp ajuda eletricistas, mecânicos, técnicos e outros prestadores de
 4. Use o **Histórico** para buscar por cliente, duplicar, excluir ou converter um orçamento em recibo após confirmar a quitação.
 5. Em **Validar Pix**, cole um BR Code para conferir o CRC16 e os campos embutidos. Em códigos dinâmicos, chave e valor podem estar apenas na cobrança mantida pelo provedor. O aplicativo mostra o endereço informado pelo código e a checagem da cobrança continua no banco.
 
-## Instalação e funcionamento offline
+## Instalação e armazenamento
 
-Abra o build publicado em HTTPS e use **Instalar aplicativo** ou **Adicionar à tela inicial** no menu do navegador compatível. Depois de entrar e validar o acesso, o editor já aberto permite editar documentos, validar o Pix e exportar PDFs sem conexão. Abra uma nova sessão com internet. Para testar localmente, use o servidor de prévia do build.
+Abra o build publicado em HTTPS e use **Instalar aplicativo** ou **Adicionar à tela inicial** no menu do navegador compatível. Use uma conexão para carregar a área de trabalho, gravar alterações e emitir documentos. Para testar localmente, use o servidor de prévia do build.
 
-O app guarda o perfil, o rascunho e o histórico no armazenamento local do navegador. Os documentos salvos preservam o perfil de empresa usado na emissão. Limpar os dados do site apaga o histórico local. Guarde os PDFs que precisar manter.
+O Supabase guarda o perfil, os rascunhos e o histórico por conta. Os documentos salvos preservam o perfil de empresa usado na emissão. Ao abrir a área de trabalho, o app importa o arquivo da versão anterior associado àquela conta e remove a cópia local depois de salvar na nuvem. A exclusão da conta apaga seu arquivo no Supabase. PDFs baixados ficam onde foram salvos.
 
 O Pix usa BR Code estático EMVCo com CRC-16/CCITT-FALSE. O CRC verifica a integridade do código. Confirme a titularidade da chave e o pagamento no banco.
 
 ## Desenvolvimento
 
-O aplicativo usa React, TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, qrcode, jsPDF e Vitest. O Supabase Auth gerencia contas e sessões. O banco autoriza o acesso ao painel, e os documentos continuam no navegador. Veja a [configuração de contas e e-mails](./docs/contas-e-email.md).
+O aplicativo usa React, TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, qrcode, jsPDF e Vitest. O Supabase Auth gerencia contas e sessões. O banco autoriza o acesso ao painel, e o Supabase guarda os documentos de cada comprador. Veja a [configuração de contas e e-mails](./docs/contas-e-email.md).
 
 Use Node.js 22.12 ou superior. Para rodar localmente, copie os valores públicos de .env.production para .env.local e autorize o endereço do servidor de desenvolvimento nos redirecionamentos do Supabase.
 

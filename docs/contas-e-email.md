@@ -6,11 +6,11 @@
 2. O comprador recebe o código por e-mail e usa o mesmo endereço para criar a conta. O código vale por sete dias e serve para um único cadastro. Emitir outro para o mesmo endereço substitui o código anterior enquanto não houver cadastro.
 3. O Supabase envia a confirmação do e-mail. Após confirmar, o comprador continua pendente até o administrador conferir a compra e aprovar o acesso.
 4. O painel solicita o envio do aviso de aprovação. Se o SMTP falhar, a aprovação permanece registrada e o painel oferece **Enviar aviso**.
-5. O comprador entra no aplicativo. Para abrir uma nova sessão, é necessária conexão. Se a conexão cair durante o uso, o editor já aberto continua disponível e a autorização é consultada quando a rede volta.
+5. O comprador entra no aplicativo. Use a internet para carregar a área de trabalho e salvar o perfil, o histórico e os rascunhos no Supabase. Durante uma interrupção, alterações ainda não gravadas ficam apenas na tela aberta.
 
 A busca no painel localiza as referências emitidas por nome ou e-mail. Se o e-mail com o código falhar, tente novamente ou copie o código enquanto ele estiver na tela. Depois de fechar a tela, emita um novo código para reenviar. O código em si não é armazenado em texto aberto no banco.
 
-O cadastro não processa pagamentos. Confirme o pagamento no canal de venda antes de emitir a referência. Os documentos ficam no navegador, separados por conta. Os dados da versão anterior ainda ficam no armazenamento antigo deste navegador e não são copiados automaticamente para nenhuma conta.
+O cadastro não processa pagamentos. Confirme o pagamento no canal de venda antes de emitir a referência. Os arquivos ficam no Supabase, separados por conta. O navegador não armazena uma nova cópia persistente de orçamentos, perfil ou rascunhos.
 
 ## Revogação, exclusão e auditoria
 
@@ -18,7 +18,9 @@ O cadastro não processa pagamentos. Confirme o pagamento no canal de venda ante
 - **Excluir comprador** remove a conta do Supabase Auth, o perfil no painel e as referências da compra vinculadas. A exclusão libera o e-mail para outro cadastro com uma nova referência e uma nova aprovação.
 - **Auditoria de compradores** registra criação, revogação e exclusão com IDs e data, sem guardar o nome ou o e-mail do comprador. Compradores só veem o próprio cadastro. O histórico administrativo é exclusivo de administradores.
 
-A exclusão não apaga documentos gravados no navegador do comprador. Um novo cadastro recebe outro ID e inicia com uma área de trabalho vazia.
+A exclusão apaga o arquivo da conta no Supabase. Um novo cadastro recebe outro ID e inicia com uma área de trabalho vazia.
+
+Em navegadores que usavam a versão anterior, reabra o aplicativo conectado à internet. O app limpa cópias locais vinculadas a contas já excluídas. Para contas ativas, a limpeza acontece após a migração confirmada para o Supabase. Um navegador desligado ou que nunca reabrir o app não recebe essa atualização. Arquivos baixados e o armazenamento de demonstração antigo sem vínculo com uma conta ficam fora da limpeza automática.
 
 ## Configuração do Supabase Auth
 
