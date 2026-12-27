@@ -1,4 +1,4 @@
-# Acesso e e-mail do OrcamentoWpp
+# Acesso e e-mail do Orçamento Whatsapp
 
 ## Fluxo de compra
 
@@ -25,13 +25,15 @@ Em **Authentication → Emails → SMTP Settings**, use as configurações do Ho
 | Campo | Valor |
 | --- | --- |
 | Sender email address | engineer@brunnodev.store |
-| Sender name | OrcamentoWpp |
+| Sender name | Orçamento Whatsapp |
 | Host | smtp.hostinger.com |
 | Port | 465 |
 | Username | engineer@brunnodev.store |
 | Password | Senha SMTP da caixa, inserida diretamente no painel |
 
-Em **Emails**, configure os modelos com os arquivos [Confirmação de cadastro](../supabase/templates/confirmacao.html) e [Recuperação de senha](../supabase/templates/recuperacao.html). Use os assuntos “Confirme seu e-mail no OrcamentoWpp” e “Redefina sua senha no OrcamentoWpp”.
+Em **Authentication → Emails → Templates**, abra **Confirm sign up** e cole o conteúdo de [Confirmação de cadastro](../supabase/templates/confirmacao.html) na aba **Source**. Use o assunto **Confirme seu e-mail no Orçamento Whatsapp** e salve. Em **Reset password**, repita com [Recuperação de senha](../supabase/templates/recuperacao.html) e assunto **Redefina sua senha no Orçamento Whatsapp**. Preserve o marcador do link gerado pelo Supabase nos dois modelos.
+
+O HTML inclui a assinatura brunnojob automaticamente nos e-mails do aplicativo. Para mensagens escritas manualmente no webmail, copie a [assinatura renderizada](https://brunnnodeveloper.github.io/OrcamentoWpp/assinatura.html) para as configurações de assinatura da Hostinger e selecione os endereços aos quais ela se aplica. A [logo em PNG](../public/logo-brunnojob.png) também pode ser enviada no editor da assinatura.
 
 ## Referência de compra e aviso de aprovação
 

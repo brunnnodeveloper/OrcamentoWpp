@@ -7,17 +7,17 @@ export default defineConfig({
   base: './',
   plugins: [react(), tailwind(), VitePWA({
     registerType: 'autoUpdate',
-    includeAssets: ['marca.svg'],
+    includeAssets: ['marca.svg', 'logo-brunnojob.png'],
     manifest: {
       id: './',
-      name: 'OrcamentoWpp',
-      short_name: 'OrcamentoWpp',
+      name: 'Orçamento Whatsapp',
+      short_name: 'Orçamento Whatsapp',
       description: 'Orçamentos, recibos e Pix para prestadores de serviço.',
       lang: 'pt-BR',
       start_url: './',
       display: 'standalone',
-      theme_color: '#122628',
-      background_color: '#f4f6f4',
+      theme_color: '#171716',
+      background_color: '#f5f1ea',
       icons: [
         { src: 'icone-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
         { src: 'icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
@@ -25,7 +25,7 @@ export default defineConfig({
     },
     workbox: {
       globPatterns: ['**/*.{html,js,css,png,svg}'],
-      navigateFallbackDenylist: [/\/demonstracao(?:\/|$)/],
+      navigateFallbackDenylist: [/\/demonstracao(?:\/|$)/, /\/assinatura\.html$/],
     },
   })],
 })

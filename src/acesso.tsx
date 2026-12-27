@@ -1,7 +1,8 @@
+import { Marca, CreditoMarca } from './marca'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { createClient, type Session } from '@supabase/supabase-js'
 import { ReferenciasCompra } from './referencias-compra'
-import { ReceiptText, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const chave = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -27,8 +28,8 @@ const statusTexto: Record<Situacao, string> = {
 
 function Moldura({ titulo, children }: { titulo: string; children: ReactNode }) {
   return <main className="acesso-tela"><section className="painel acesso-cartao">
-    <div className="marca"><span><ReceiptText size={22} /></span>OrcamentoWpp</div>
-    <h1>{titulo}</h1>{children}
+    <div className="acesso-marca"><Marca /></div>
+    <div className="acesso-corpo"><h1>{titulo}</h1>{children}<CreditoMarca /></div>
   </section></main>
 }
 
@@ -153,12 +154,13 @@ function PainelAdministrativo({ sair }: { sair: () => void }) {
     }
   }
 
-  return <main className="conteudo">
-    <header className="cabecalho"><div><p className="rotulo">ORCAMENTOWPP</p><h1>Painel de aprovação</h1>
+  return <main className="admin-tela">
+    <div className="admin-topo"><div className="admin-largura"><Marca contexto="Administração" /><button className="botao" onClick={sair}>Sair</button></div></div>
+    <div className="conteudo">
+    <header className="cabecalho"><div><h1>Painel de aprovação</h1>
       <p>Confira a compra antes de autorizar o acesso à ferramenta.</p></div>
-      <button className="botao" onClick={sair}>Sair</button>
     </header>
-    <div className="pilha">
+    <div className="admin-paineis">
     {supabase && <ReferenciasCompra api={supabase} />}
     <section className="painel">
       <h2><ShieldCheck /> Compradores</h2>
@@ -188,6 +190,8 @@ function PainelAdministrativo({ sair }: { sair: () => void }) {
         <button className="botao" onClick={() => setAtualizacao(valor => valor + 1)}>Atualizar lista</button>
       </div>
     </section>
+    </div>
+    <footer className="rodape"><CreditoMarca /></footer>
     </div>
   </main>
 }

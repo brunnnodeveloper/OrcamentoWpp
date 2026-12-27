@@ -1,3 +1,4 @@
+import { Marca, CreditoMarca } from './marca'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, Building2, Check, ChevronRight, CircleHelp, ClipboardCopy, Download, FileText, History, Moon, Plus, QrCode, ReceiptText, ShieldCheck, Sun, Trash2 } from 'lucide-react'
@@ -246,7 +247,7 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
 
   return <div className="estrutura">
     <aside className="lateral">
-      <div className="marca"><span><ReceiptText size={22} /></span><div>OrcamentoWpp<small>Área de trabalho</small></div></div>
+      <Marca contexto="Área de trabalho" />
       <nav aria-label="Menu principal">{abas.map(({ nome, icone: Icone }) =>
         <button key={nome} aria-current={aba === nome ? 'page' : undefined} onClick={() => navegar(nome)}>
           <Icone size={18} />{nome}<ChevronRight className="seta" size={15} />
@@ -263,7 +264,7 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
       </div>
       <div className="conteudo">
         <header className="cabecalho">
-          <div><p className="rotulo">{aba === 'Editor' ? 'DOCUMENTOS DE SERVIÇO' : 'ORCAMENTOWPP'}</p>
+          <div><p className="rotulo">{aba === 'Editor' ? 'DOCUMENTOS DE SERVIÇO' : 'ORÇAMENTO WHATSAPP'}</p>
             <h1>{aba === 'Editor' ? 'Editor de documentos' : aba}</h1>
             <p>{{
               Editor: 'Monte orçamentos e recibos, gere o PDF e compartilhe com seu cliente.',
@@ -399,7 +400,7 @@ function App({ inicial, conta, sair }: { inicial: Arquivo; conta: string; sair: 
           </Painel>
         </div>}
 
-        <footer className="rodape"><ShieldCheck size={15} /> Seus dados ficam neste dispositivo.</footer>
+        <footer className="rodape"><ShieldCheck size={15} /> Seus dados ficam neste dispositivo. <CreditoMarca /></footer>
       </div>
       {(aviso || falha) && <div className={'notificacao ' + (falha ? 'erro' : 'sucesso')} role={falha ? 'alert' : 'status'}>
         {falha || aviso}<button className="botao" onClick={() => { setAviso(''); setFalha('') }}>Fechar</button>

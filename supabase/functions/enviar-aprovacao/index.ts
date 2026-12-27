@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0'
 import nodemailer from 'npm:nodemailer@11.4.0'
+import { renderizarEmail } from './email.ts'
 
 const app = 'https://brunnnodeveloper.github.io/OrcamentoWpp/'
 const suporte = 'engineer@brunnodev.store'
@@ -60,10 +61,18 @@ Deno.serve(async request => {
     const transporte = abrirSmtp(usuario, senha)
     try {
       const envio = await transporte.sendMail({
-        from: { name: 'OrcamentoWpp', address: remetente },
+        from: { name: 'Orçamento Whatsapp', address: remetente },
         to: { name: '', address: destino as string },
         replyTo: suporte,
-        subject: 'Sua referência de compra do OrcamentoWpp',
+        subject: 'Sua referência de compra do Orçamento Whatsapp',
+        html: renderizarEmail({
+          titulo: 'Sua referência de compra',
+          texto: 'Use este código e o mesmo endereço de e-mail para criar sua conta. A referência vale por sete dias e pode ser usada uma única vez.',
+          codigo,
+          acao: 'Criar minha conta',
+          url: app,
+          rodape: 'Depois de confirmar seu e-mail, aguarde a liberação. Para ajuda, responda a esta mensagem.',
+        }),
         text: 'Olá!\n\nSua referência de compra é: ' + codigo
           + '\n\nAbra ' + app + ' e selecione Criar conta.'
           + ' Use o mesmo e-mail que recebeu esta mensagem e informe a referência de compra.'
@@ -106,11 +115,18 @@ Deno.serve(async request => {
   const transporte = abrirSmtp(usuario, senha)
   try {
     const envio = await transporte.sendMail({
-      from: { name: 'OrcamentoWpp', address: remetente },
+      from: { name: 'Orçamento Whatsapp', address: remetente },
       to: { name: '', address: comprador.email },
       replyTo: suporte,
-      subject: 'Seu acesso ao OrcamentoWpp foi aprovado',
-      text: 'Olá!\n\nSeu acesso ao OrcamentoWpp foi aprovado. Entre com a conta que você cadastrou:\n'
+      subject: 'Seu acesso ao Orçamento Whatsapp foi aprovado',
+      html: renderizarEmail({
+        titulo: 'Seu acesso foi liberado',
+        texto: 'Sua compra foi conferida. Entre com a conta cadastrada para criar seus orçamentos e recibos.',
+        acao: 'Entrar no aplicativo',
+        url: app,
+        rodape: 'Esta é uma mensagem automática. Para ajuda, responda a esta mensagem.',
+      }),
+      text: 'Olá!\n\nSeu acesso ao Orçamento Whatsapp foi aprovado. Entre com a conta que você cadastrou:\n'
         + app + '\n\nEsta é uma mensagem automática. Se precisar de ajuda, escreva para ' + suporte + '.',
     })
     if (!envio.accepted?.length) throw new Error('O servidor SMTP não aceitou o destinatário.')
