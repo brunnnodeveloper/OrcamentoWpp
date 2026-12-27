@@ -1,12 +1,15 @@
 # OrcamentoWpp
 ![OrcamentoWpp Preview](./docs/preview.png)
 
+[Abrir o aplicativo no GitHub Pages](https://brunnnodeveloper.github.io/OrcamentoWpp/)
+
 ## Demonstração
 
-Espaços reservados para demonstrações em velocidade 2×, com legendas em português e sem áudio de fundo.
+O vídeo mostra a criação de um orçamento com desconto, a geração do PDF, a validação do Pix, a preparação da mensagem para o WhatsApp e a conversão em recibo. A gravação foi acelerada para 2×, com legendas em português e sem áudio.
 
-- [Criar um orçamento e gerar o PDF](./docs/demo-orcamento.mp4)
-- [Conferir o Pix e preparar o envio no WhatsApp](./docs/demo-pix-whatsapp.mp4)
+[![Demonstração animada do OrcamentoWpp](./docs/demonstracao.gif)](https://brunnnodeveloper.github.io/OrcamentoWpp/demonstracao/)
+
+[Assistir ao vídeo](https://brunnnodeveloper.github.io/OrcamentoWpp/demonstracao/) · [Baixar o MP4](./docs/demonstracao.mp4)
 
 ## Para que serve
 
