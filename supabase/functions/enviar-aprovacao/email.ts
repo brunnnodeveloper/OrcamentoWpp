@@ -1,14 +1,20 @@
-const logo = 'https://brunnnodeveloper.github.io/OrcamentoWpp/logo-brunnojob.png'
-
 function escapar(texto: string) {
   return texto.replace(/[&<>"']/g, caractere => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[caractere] ?? caractere))
 }
 
+function monograma(tamanho: 40 | 52) {
+  return '<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+    + '<td width="' + tamanho + '" height="' + tamanho + '" align="center" valign="middle" bgcolor="#171716"'
+    + ' style="width:' + tamanho + 'px;height:' + tamanho + 'px;border:1px solid #776343;border-radius:8px;'
+    + 'background:#171716;color:#e2c18b;font-family:Georgia,serif;font-size:' + (tamanho === 40 ? 22 : 27) + 'px;line-height:1;white-space:nowrap">'
+    + 'B<span style="font-size:70%">j</span></td></tr></table>'
+}
+
 export function assinaturaEmail() {
   return '<table role="presentation" cellpadding="0" cellspacing="0" style="font-family:Arial,sans-serif;line-height:1.5;color:#3e3429"><tr>'
-    + '<td style="padding-right:14px;vertical-align:middle"><img src="' + logo + '" width="52" height="52" alt="Bj" style="display:block;border:0;border-radius:8px;background:#171716"></td>'
+    + '<td style="padding-right:14px;vertical-align:middle">' + monograma(52) + '</td>'
     + '<td style="border-left:2px solid #b99158;padding-left:14px;vertical-align:middle">'
     + '<strong style="font-size:16px;color:#664718">brunnojob</strong><br>'
     + '<span style="font-size:13px">Engenharia de software</span><br>'
@@ -32,8 +38,7 @@ export function renderizarEmail(dados: {
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f1ea"><tr><td align="center" style="padding:26px 12px">'
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border:1px solid #e1d8cc;border-radius:12px">'
     + '<tr><td style="background:#171716;color:#fff7eb;border-radius:11px 11px 0 0;border-bottom:2px solid #b99158;padding:17px 22px">'
-    + '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:12px"><img src="' + logo
-    + '" width="40" height="40" alt="" style="display:block;border-radius:6px"></td>'
+    + '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:12px">' + monograma(40) + '</td>'
     + '<td style="font-size:16px;font-weight:bold;color:#fff7eb">Orçamento Whatsapp</td></tr></table></td></tr>'
     + '<tr><td style="padding:26px 22px"><h1 style="margin:0 0 12px;font-size:25px;line-height:1.25;color:#27221c">'
     + escapar(dados.titulo) + '</h1><p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#51463b">' + escapar(dados.texto) + '</p>'
