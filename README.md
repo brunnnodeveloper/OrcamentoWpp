@@ -5,7 +5,7 @@
 
 ## Demonstração
 
-O vídeo mostra a criação de um orçamento com desconto, a geração do PDF, a validação do Pix, a preparação da mensagem para o WhatsApp e a conversão em recibo. A gravação da versão anterior usa dados de demonstração. O aplicativo atual abre com cadastro e login. A gravação foi acelerada para 2×, com legendas em português e sem áudio.
+Veja como o administrador gera a referência de compra e aprova o acesso do comprador. Na área de trabalho, a demonstração mostra a configuração da empresa, a emissão do orçamento em PDF, a validação do Pix, a preparação da mensagem para o WhatsApp e a conversão do orçamento em recibo. O vídeo tem 52 segundos, em 2×, com legendas em português e sem áudio. A gravação usa dados fictícios.
 
 [![Demonstração animada do OrcamentoWpp](./docs/demonstracao.gif)](https://brunnnodeveloper.github.io/OrcamentoWpp/demonstracao/)
 
