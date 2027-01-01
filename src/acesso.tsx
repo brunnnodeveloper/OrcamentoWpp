@@ -4,7 +4,7 @@ import { Marca, CreditoMarca } from './marca'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { ReferenciasCompra } from './referencias-compra'
-import { ShieldCheck } from 'lucide-react'
+import { ExternalLink, ShieldCheck } from 'lucide-react'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const chave = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -28,11 +28,28 @@ const statusTexto: Record<Situacao, string> = {
   pendente: 'Aguardando aprovação', aprovado: 'Aprovado', revogado: 'Acesso revogado',
 }
 
-function Moldura({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return <main className="acesso-tela"><section className="painel acesso-cartao">
+function Demonstracao() {
+  return <section className="acesso-demo" aria-labelledby="titulo-demo">
+    <div className="demo-topo">
+      <span>Demonstração · 52 s</span>
+      <a href="./demonstracao/" target="_blank" rel="noopener noreferrer">Abrir em outra aba <ExternalLink size={15} aria-hidden /></a>
+    </div>
+    <h2 id="titulo-demo">Do orçamento ao recibo</h2>
+    <p className="muted">Veja como gerar o PDF, validar o Pix e preparar o envio pelo WhatsApp.</p>
+    <video controls playsInline preload="metadata" width="1600" height="940"
+      aria-label="Demonstração legendada do Orçamento Whatsapp, sem áudio"
+      src="./demonstracao/demonstracao.mp4" />
+  </section>
+}
+
+function Moldura({ titulo, children, demonstracao = false }: { titulo: string; children: ReactNode; demonstracao?: boolean }) {
+  const cartao = <section className="painel acesso-cartao">
     <div className="acesso-marca"><Marca /></div>
     <div className="acesso-corpo"><h1>{titulo}</h1>{children}<CreditoMarca /></div>
-  </section></main>
+  </section>
+  return <main className="acesso-tela">
+    {demonstracao ? <div className="acesso-com-demo">{cartao}<Demonstracao /></div> : cartao}
+  </main>
 }
 
 function Formulario({ modo, mudar }: { modo: Modo; mudar: (modo: Modo) => void }) {
@@ -81,7 +98,7 @@ function Formulario({ modo, mudar }: { modo: Modo; mudar: (modo: Modo) => void }
     }
   }
 
-  return <Moldura titulo={titulos[modo]}>
+  return <Moldura titulo={titulos[modo]} demonstracao={modo === 'entrar'}>
     <p className="muted">Orçamentos, recibos e Pix para prestadores de serviço.</p>
     <form className="pilha" onSubmit={e => void enviar(e)}>
       {modo === 'cadastro' && <label className="campo"><span>Nome completo</span><input name="nome" autoComplete="name" maxLength={100} required /></label>}
